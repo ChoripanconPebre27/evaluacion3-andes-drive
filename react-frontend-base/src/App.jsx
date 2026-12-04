@@ -1,7 +1,7 @@
 import { Container } from 'react-bootstrap';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import NavbarApp from './components/NavbarApp';
-import CrudEntidadPage from './pages/CrudEntidadPage';
+import SucursalesPage from './pages/SucursalesPage';
 import InicioPage from './pages/InicioPage';
 import ConductoresPage from './pages/ConductoresPage';
 import VehiculosPage from './pages/VehiculosPage';
@@ -14,7 +14,7 @@ export default function App() {
       <Container>
         <Routes>
           <Route path="/" element={<InicioPage />} />
-          <Route path="/sucursales" element={<CrudEntidadPage />} />
+          <Route path="/sucursales" element={<SucursalesPage />} />
           <Route path="/conductores" element={<ConductoresPage />} />
           <Route path="/vehiculos" element={<VehiculosPage />} />
           <Route path="/arriendos" element={<ArriendosPage />} />
