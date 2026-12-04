@@ -3,6 +3,8 @@ import { Container, Form, Button, Table, Spinner, Row, Col, Card, Badge } from '
 import { vehiculoService, sucursalService } from '../api/entidadService';
 import AlertaError from '../components/AlertaError';
 
+const COLOR_ESTADO = { DISPONIBLE: 'success', ARRENDADO: 'warning', TALLER: 'secondary' };
+
 export default function VehiculosPage() {
   const [vehiculos, setVehiculos] = useState([]);
   const [sucursales, setSucursales] = useState([]);
@@ -64,15 +66,30 @@ export default function VehiculosPage() {
       });
       await cargarDatos();
     } catch (err) {
-      setError(err.message);
+      // El backend devuelve el SQL crudo cuando la patente ya existe.
+      setError(
+        err.message.includes('UNIQUE')
+          ? `Ya existe un vehículo con la patente ${form.patente}.`
+          : err.message
+      );
     }
   };
 
   const handleCambiarEstado = async (vehiculo) => {
     setError(null);
-    const nuevoEstado = vehiculo.estado === 'DISPONIBLE' ? 'MANTENCION' : 'DISPONIBLE';
+    // El backend solo maneja DISPONIBLE, ARRENDADO y TALLER; ARRENDADO lo asigna el arriendo.
+    const nuevoEstado = vehiculo.estado === 'DISPONIBLE' ? 'TALLER' : 'DISPONIBLE';
     try {
-      await vehiculoService.cambiarEstado(vehiculo.id, nuevoEstado);
+      // AndesDrive no tiene PATCH: el PUT exige el vehículo completo.
+      await vehiculoService.actualizar(vehiculo.id, {
+        patente: vehiculo.patente,
+        marca: vehiculo.marca,
+        modelo: vehiculo.modelo,
+        anio: vehiculo.anio,
+        tarifaDiaria: vehiculo.tarifaDiaria,
+        estado: nuevoEstado,
+        sucursal: { id: vehiculo.sucursal.id },
+      });
       await cargarDatos();
     } catch (err) {
       setError(err.message);
@@ -82,13 +99,13 @@ export default function VehiculosPage() {
   return (
     <Container>
       <h2 className="mb-3">CU-03: Flota Vehicular</h2>
-      {error && <AlertaError mensaje={error} />}
+      {error && <AlertaError mensaje={error} onClose={() => setError(null)} />}
 
       <Card className="p-3 mb-4 shadow-sm">
         <Form onSubmit={handleSubmit}>
           <Row className="g-3">
             <Col md={2}>
-              <Form.Group>
+              <Form.Group controlId="patente">
                 <Form.Label>Patente</Form.Label>
                 <Form.Control
                   required
@@ -99,7 +116,7 @@ export default function VehiculosPage() {
               </Form.Group>
             </Col>
             <Col md={2}>
-              <Form.Group>
+              <Form.Group controlId="marca">
                 <Form.Label>Marca</Form.Label>
                 <Form.Control
                   required
@@ -110,7 +127,7 @@ export default function VehiculosPage() {
               </Form.Group>
             </Col>
             <Col md={2}>
-              <Form.Group>
+              <Form.Group controlId="modelo">
                 <Form.Label>Modelo</Form.Label>
                 <Form.Control
                   required
@@ -121,7 +138,7 @@ export default function VehiculosPage() {
               </Form.Group>
             </Col>
             <Col md={2}>
-              <Form.Group>
+              <Form.Group controlId="anio">
                 <Form.Label>Año</Form.Label>
                 <Form.Control
                   type="number"
@@ -132,7 +149,7 @@ export default function VehiculosPage() {
               </Form.Group>
             </Col>
             <Col md={2}>
-              <Form.Group>
+              <Form.Group controlId="tarifaDiaria">
                 <Form.Label>Tarifa Diaria ($)</Form.Label>
                 <Form.Control
                   type="number"
@@ -143,11 +160,10 @@ export default function VehiculosPage() {
               </Form.Group>
             </Col>
             <Col md={2}>
-              <Form.Group>
+              <Form.Group controlId="sucursalId">
                 <Form.Label>Sucursal</Form.Label>
                 <Form.Select
                   required
-                  aria-label="Sucursal"
                   value={form.sucursalId}
                   onChange={(e) => setForm({ ...form, sucursalId: e.target.value })}
                 >
@@ -193,7 +209,7 @@ export default function VehiculosPage() {
                 <td>${v.tarifaDiaria}</td>
                 <td>{v.sucursal?.nombre || 'Sin asignar'}</td>
                 <td>
-                  <Badge bg={v.estado === 'DISPONIBLE' ? 'success' : 'warning'}>
+                  <Badge bg={COLOR_ESTADO[v.estado] ?? 'secondary'}>
                     {v.estado}
                   </Badge>
                 </td>

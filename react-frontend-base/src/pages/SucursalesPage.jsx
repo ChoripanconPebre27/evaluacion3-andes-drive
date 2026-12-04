@@ -61,7 +61,9 @@ export default function SucursalesPage() {
     try {
       // El backend (SQLite) no aplica llaves foráneas: si se elimina una sucursal con
       // vehículos, GET /vehiculos queda respondiendo 400. Por eso se bloquea aquí.
-      const vehiculos = await vehiculoService.listarPorSucursal(sucursal.id);
+      const vehiculos = (await vehiculoService.listar()).filter(
+        (v) => v.sucursal?.id === sucursal.id
+      );
       if (vehiculos.length > 0) {
         setError(
           `No se puede eliminar "${sucursal.nombre}": tiene ${vehiculos.length} vehículo(s) asignado(s).`
